@@ -70,7 +70,7 @@ button.peligro { color: #c03030; }
 .menu button { flex: 1; background: none; border: 0; color: #9fb0cc; padding: 16px; font-size: 16px; border-top: 3px solid transparent; }
 .menu button.activo { color: #fff; font-weight: 700; border-top-color: var(--celeste); }
 
-.aviso { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--marino); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 10; box-shadow: 0 4px 14px #0f103555; }
+.aviso { position: fixed; left: 50%; bottom: 190px; max-width: 86vw; text-align: center; transform: translateX(-50%); background: var(--marino); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 10; box-shadow: 0 4px 14px #0f103555; }
 .aviso.ver { opacity: 1; }
 
 /* ---------- editor: hoja como el PDF ---------- */
@@ -138,8 +138,12 @@ body.editando .cabecera { display: none; }
 .h-l-inf .l-total { min-width: 90px; text-align: right; font-weight: 700; color: #111; }
 
 /* Barcos: fichas y avisos de revisión */
-.menu button { padding: 16px 6px; position: relative; }
-.contador { display: none; position: absolute; top: 7px; margin-left: 4px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 700; border-radius: 9px; padding: 1px 6px; }
+/* menú fijo: icono arriba y nombre debajo, misma altura en todas las pestañas */
+.menu button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 8px 4px 9px; font-size: 13px; font-weight: 600; line-height: 1.1; white-space: nowrap; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.menu button.activo { font-weight: 600; }
+.menu .ico { font-size: 21px; line-height: 1; }
+.contador { display: none; position: absolute; top: 4px; left: calc(50% + 8px); background: #e5484d; color: #fff; font-size: 11px; font-weight: 700; border-radius: 9px; padding: 1px 6px; }
 .contador.ver { display: inline-block; }
 .avisos { background: #fff; border: 1px solid #f3c9a8; border-left: 5px solid #e07b24; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; box-shadow: 0 2px 8px #0f10350d; }
 .avisos h3 { margin: 0 0 6px; font-size: 14px; color: #b5590f; text-transform: uppercase; letter-spacing: .5px; }
