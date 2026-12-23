@@ -86,7 +86,7 @@ function pintarLista() {
     const est = ESTADOS[d.tipo].find((e) => e[0] === d.estado);
     const clase = d.estado === "aceptado" || d.estado === "cobrada" ? "ok" : d.estado === "rechazado" ? "no" : "";
     const el = document.createElement("div");
-    el.className = "doc";
+    el.className = "doc" + (d.tipo === "factura" ? " es-factura" : "");
     el.innerHTML = `
       <div class="izq">
         <div class="cli"></div>
@@ -94,7 +94,7 @@ function pintarLista() {
       </div>
       <div class="der">
         <div class="imp">${euros(total)}</div>
-        <span class="etiqueta ${d.tipo === "factura" ? "factura" : ""}">${d.tipo === "factura" ? "Factura" : "Presupuesto"}</span>
+        <span class="etiqueta ${d.tipo === "factura" ? "factura" : "presu"}">${d.tipo === "factura" ? "Factura" : "Presupuesto"}</span>
         <span class="etiqueta ${clase}">${est ? est[1] : ""}</span>
       </div>`;
     el.querySelector(".cli").textContent = d.cliente.nombre || "(sin cliente)";
@@ -276,6 +276,11 @@ async function hacerPDF(d) {
   const azul = [15, 16, 53];
   const celeste = [26, 115, 181];
 
+  // franjas de sus colores arriba y abajo
+  pdf.setFillColor(...azul).rect(0, 0, 210, 4, "F");
+  pdf.setFillColor(...celeste).rect(0, 4, 210, 1.2, "F");
+  pdf.setFillColor(...celeste).rect(0, 290.8, 210, 1.2, "F");
+  pdf.setFillColor(...azul).rect(0, 292, 210, 5, "F");
   // logo
   try { pdf.addImage(await cargarLogo(), "PNG", 15, 10, 38, 30); } catch (err) { /* sin logo */ }
 
