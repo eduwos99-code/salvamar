@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Náutica Salvamar · Presupuestos y facturas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/icono192.png">
+<link rel="apple-touch-icon" href="img/icono192.png">
+<link rel="stylesheet" href="estilos.css?v=1">
+</head>
+<body>
+
+<header class="cabecera">
+  <img src="img/logo.png" alt="Náutica Salvamar" class="logo">
+</header>
+
+<!-- LISTA -->
+<main id="vista-lista" class="vista">
+  <div class="filtros">
+    <button class="chip activo" data-filtro="todos">Todos</button>
+    <button class="chip" data-filtro="presupuesto">Presupuestos</button>
+    <button class="chip" data-filtro="factura">Facturas</button>
+  </div>
+  <input id="buscar" class="buscar" type="search" placeholder="Buscar cliente, número o concepto…">
+  <div id="lista"></div>
+  <p id="vacio" class="vacio">Todavía no hay nada. Dale al botón <b>+</b> para hacer el primero.</p>
+  <div class="botones-nuevo">
+    <button class="boton-flotante" id="nuevo-presupuesto">+ Presupuesto</button>
+    <button class="boton-flotante secundario" id="nueva-factura">+ Factura</button>
+  </div>
+</main>
+
+<!-- EDITOR: la hoja tal cual saldrá en el PDF, editable -->
+<main id="vista-editor" class="vista oculta">
+  <div class="barra">
+    <button class="atras" id="volver">‹ Volver</button>
+    <h2 id="titulo-editor">Presupuesto</h2>
+    <select id="d-estado" class="estado"></select>
+  </div>
+  <p class="ayuda">Toca cualquier parte de la hoja para escribir. Se ve tal cual saldrá en el PDF.</p>
+
+  <div class="hoja">
+    <div class="h-cab">
+      <img src="img/logo.png" alt="" class="h-logo">
+      <div class="h-tit">
+        <div id="h-tipo">PRESUPUESTO</div>
+        <div class="h-dato">Nº <input id="d-numero" class="h-num"></div>
+        <div class="h-dato">Fecha <input id="d-fecha" type="date"></div>
+      </div>
+    </div>
+    <div id="h-empresa" class="h-empresa"></div>
+
+    <div class="h-cliente">
+      <div class="h-etq">CLIENTE</div>
+      <input id="c-nombre" class="fuerte" list="clientes" autocomplete="off" placeholder="Nombre del cliente">
+      <datalist id="clientes"></datalist>
+      <input id="c-embarcacion" placeholder="Embarcación (nombre, modelo, matrícula)">
+      <input id="c-direccion" placeholder="Dirección">
+      <div class="h-fila"><input id="c-nif" placeholder="DNI / NIF"><input id="c-tel" type="tel" placeholder="Teléfono"></div>
+    </div>
+
+    <div class="h-tabla">
+      <div class="h-tabla-cab"><span>CANT. · DESCRIPCIÓN DEL CONCEPTO</span><span>PRECIO UNIT.</span></div>
+      <div id="lineas"></div>
+      <button class="h-anadir" id="anadir-linea">+ Añadir servicio o repuesto</button>
+    </div>
+
+    <div class="h-totales">
+      <div><span>Subtotal (base imponible)</span><b id="t-base">0,00 €</b></div>
+      <div id="fila-iva"><span>IVA <input id="d-iva" class="h-pct" inputmode="decimal"> %</span><b id="t-iva">0,00 €</b></div>
+      <div class="total"><span id="t-total-txt">TOTAL</span><b id="t-total-hoja">0,00 €</b></div>
+    </div>
+
+    <textarea id="d-notas" rows="1" placeholder="Notas (opcional): horas de motor, próxima revisión, forma de pago…"></textarea>
+    <div id="h-pie" class="h-pie"></div>
+  </div>
+
+  <div class="acciones">
+    <button id="guardar">💾 Guardar</button>
+    <button id="a-factura">➜ Pasar a factura</button>
+    <button id="duplicar">⧉ Duplicar</button>
+    <button class="peligro" id="borrar">🗑 Borrar</button>
+  </div>
+
+  <!-- barra fija de abajo: total en vivo, con o sin IVA y PDF -->
+  <div class="barra-total">
+    <input type="checkbox" id="d-con-iva" hidden>
+    <div class="seg"><button data-iva="0">Sin IVA</button><button data-iva="1">Con IVA</button></div>
+    <div class="bt-total"><small id="bt-txt">Total</small><b id="t-total">0,00 €</b></div>
+    <button class="bt-pdf" id="pdf">📄 PDF</button>
+  </div>
+</main>
+
+<!-- AJUSTES -->
+<main id="vista-ajustes" class="vista oculta">
+  <div class="barra">
+    <button class="atras" id="volver2">‹ Volver</button>
+    <h2>Datos de la empresa</h2>
+  </div>
+  <section class="tarjeta">
+    <p class="ayuda">Salen arriba en cada PDF. Solo hay que rellenarlo una vez.</p>
+    <label>Nombre del titular / empresa<input id="e-nombre"></label>
+    <label>Dirección<input id="e-direccion"></label>
+    <div class="fila2">
+      <label>NIF / CIF<input id="e-nif"></label>
+      <label>Teléfono<input id="e-tel" type="tel"></label>
+    </div>
+    <label>Correo<input id="e-correo" type="email"></label>
+    <label>Cuenta (IBAN, sale en las facturas)<input id="e-iban"></label>
+    <div class="fila2">
+      <label>IVA por defecto (%)<input id="e-iva" type="number" inputmode="decimal"></label>
+      <label>Validez presupuesto (días)<input id="e-validez" type="number" inputmode="numeric"></label>
+    </div>
+    <button class="principal" id="guardar-ajustes">Guardar datos</button>
+  </section>
+  <section class="tarjeta">
+    <h3>Copia de seguridad</h3>
+    <p class="ayuda">Todo se guarda en este móvil. Haz una copia de vez en cuando y guárdala (por ejemplo, mándatela por WhatsApp).</p>
+    <button id="exportar">⬇ Hacer copia</button>
+    <label class="boton-archivo">⬆ Recuperar copia<input type="file" id="importar" accept=".json,application/json"></label>
+  </section>
+</main>
+
+<nav class="menu">
+  <button id="ir-lista" class="activo">📋 Documentos</button>
+  <button id="ir-ajustes">⚙ Empresa</button>
+</nav>
+
+<div id="aviso" class="aviso"></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "Náutica Salvamar · Presupuestos y facturas",
+  "short_name": "Salvamar",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#0c0c0c",
+  "lang": "es",
+  "icons": [
+    { "src": "img/icono192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icono512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
