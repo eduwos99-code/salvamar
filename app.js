@@ -18,9 +18,9 @@ let logoDataURL = null;
 function cargar() {
   try {
     const d = JSON.parse(localStorage.getItem(CLAVE));
-    if (d && Array.isArray(d.docs)) return d;
+    if (d && Array.isArray(d.docs)) { if (!Array.isArray(d.barcos)) d.barcos = []; return d; }
   } catch (e) { /* datos rotos: empezamos de cero */ }
-  return { docs: [], empresa: { iva: 21, validez: 30 } };
+  return { docs: [], barcos: [], empresa: { iva: 21, validez: 30 } };
 }
 function persistir() {
   localStorage.setItem(CLAVE, JSON.stringify(datos));
@@ -65,9 +65,11 @@ function calcular(d) {
 
 // ---------- vistas ----------
 function mostrar(vista) {
-  ["lista", "editor", "ajustes"].forEach((v) => $("vista-" + v).classList.toggle("oculta", v !== vista));
-  $("ir-lista").classList.toggle("activo", vista !== "ajustes");
+  ["lista", "editor", "ajustes", "barcos", "barco"].forEach((v) => $("vista-" + v).classList.toggle("oculta", v !== vista));
+  $("ir-lista").classList.toggle("activo", vista === "lista" || vista === "editor");
+  $("ir-barcos").classList.toggle("activo", vista === "barcos" || vista === "barco");
   $("ir-ajustes").classList.toggle("activo", vista === "ajustes");
+  if (vista === "barco") crecer($("b-notas"));
   document.body.classList.toggle("editando", vista === "editor");
   window.scrollTo(0, 0);
   if (vista === "editor") document.querySelectorAll(".hoja textarea").forEach(crecer);
@@ -387,8 +389,13 @@ document.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
 $("buscar").oninput = pintarLista;
 $("nuevo-presupuesto").onclick = () => nuevo("presupuesto");
 $("nueva-factura").onclick = () => nuevo("factura");
-$("volver").onclick = $("volver2").onclick = $("ir-lista").onclick = () => { pintarLista(); mostrar("lista"); };
+$("volver2").onclick = $("ir-lista").onclick = () => { pintarLista(); mostrar("lista"); };
+$("volver").onclick = () => {
+  if (actual && actual.barco && datos.barcos.some((b) => b.id === actual.barco)) abrirBarco(actual.barco);
+  else { pintarLista(); mostrar("lista"); }
+};
 $("ir-ajustes").onclick = () => { rellenarAjustes(); mostrar("ajustes"); };
+$("ir-barcos").onclick = $("volver3").onclick = () => { pintarBarcos(); mostrar("barcos"); };
 $("anadir-linea").onclick = () => { actual.lineas.push({ cant: "1", concepto: "", descripcion: "", precio: "" }); pintarLineas(true); };
 document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { $("d-con-iva").checked = b.dataset.iva === "1"; pintarTotales(); });
 $("d-iva").oninput = pintarTotales;
@@ -459,10 +466,12 @@ $("importar").onchange = async (ev) => {
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.docs)) throw new Error();
-    if (!confirm("Se cambiará lo que hay ahora por la copia (" + d.docs.length + " documentos). ¿Seguir?")) return;
+    if (!Array.isArray(d.barcos)) d.barcos = [];
+    if (!confirm("Se cambiará lo que hay ahora por la copia (" + d.docs.length + " documentos y " + d.barcos.length + " barcos). ¿Seguir?")) return;
     datos = d;
     persistir();
     pintarLista();
+    pintarContador();
     rellenarAjustes();
     aviso("Copia recuperada");
   } catch (err) {
@@ -471,7 +480,185 @@ $("importar").onchange = async (ev) => {
   ev.target.value = "";
 };
 
+// ---------- barcos: ficha con horas de motor y próxima revisión ----------
+let barcoActual = null;
+const DIAS_AVISO = 30;
+function diasHasta(iso) {
+  if (!iso) return null;
+  const a = new Date(hoy() + "T00:00:00"), b = new Date(iso + "T00:00:00");
+  return Math.round((b - a) / 86400000);
+}
+function tocaRevision(b) {
+  const dias = diasHasta(b.proxima);
+  const porHoras = numero(b.proximaHoras) > 0 && numero(b.horas) >= numero(b.proximaHoras) - 10;
+  return (dias !== null && dias <= DIAS_AVISO) || porHoras;
+}
+function textoCuando(b) {
+  const dias = diasHasta(b.proxima);
+  const porHoras = numero(b.proximaHoras) > 0 && numero(b.horas) >= numero(b.proximaHoras) - 10;
+  if (dias !== null && dias < 0) return { t: "Pasada hace " + (-dias) + (dias === -1 ? " día" : " días"), pasada: true };
+  if (dias === 0) return { t: "Hoy", pasada: true };
+  if (dias !== null && dias <= DIAS_AVISO) return { t: "En " + dias + (dias === 1 ? " día" : " días") + " · " + fechaES(b.proxima), pasada: false };
+  if (porHoras) return { t: "Por horas (" + b.horas + " de " + b.proximaHoras + " h)", pasada: numero(b.horas) >= numero(b.proximaHoras) };
+  return null;
+}
+const nombreBarco = (b) => [b.nombre, b.modelo, b.matricula].filter(Boolean).join(" · ");
+function pintarContador() {
+  const n = datos.barcos.filter(tocaRevision).length;
+  $("contador-avisos").textContent = n;
+  $("contador-avisos").classList.toggle("ver", n > 0);
+}
+function pintarBarcos() {
+  pintarContador();
+  // avisos arriba: los que tienen la revisión pasada o en los próximos 30 días
+  const pend = datos.barcos.filter(tocaRevision).sort((a, b) => (a.proxima || "9999").localeCompare(b.proxima || "9999"));
+  const av = $("avisos-revision");
+  av.innerHTML = "";
+  if (pend.length) {
+    av.className = "avisos";
+    av.innerHTML = "<h3>Toca revisión</h3>";
+    pend.forEach((b) => {
+      const c = textoCuando(b);
+      const f = document.createElement("div");
+      f.className = "fila";
+      f.innerHTML = '<span></span><span class="cuando"></span>';
+      f.children[0].textContent = (b.nombre || "(sin nombre)") + (b.dueno ? " · " + b.dueno : "");
+      f.children[1].textContent = c ? c.t : "";
+      if (c && c.pasada) f.children[1].classList.add("pasada");
+      f.onclick = () => abrirBarco(b.id);
+      av.appendChild(f);
+    });
+  } else av.className = "";
+  const q = $("buscar-barco").value.trim().toLowerCase();
+  const lista = datos.barcos
+    .filter((b) => !q || [b.nombre, b.modelo, b.matricula, b.dueno, b.motor].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
+  const cont = $("lista-barcos");
+  cont.innerHTML = "";
+  lista.forEach((b) => {
+    const el = document.createElement("div");
+    el.className = "doc barco";
+    el.innerHTML = '<div class="izq"><div class="cli"></div><div class="sub"></div></div><div class="der"><div class="imp"></div></div>';
+    el.querySelector(".cli").textContent = b.nombre || "(sin nombre)";
+    el.querySelector(".sub").textContent = [b.dueno, b.modelo, b.matricula].filter(Boolean).join(" · ") || "Sin datos";
+    el.querySelector(".imp").textContent = b.horas ? b.horas + " h" : "";
+    const c = textoCuando(b);
+    const der = el.querySelector(".der");
+    const e = document.createElement("span");
+    e.className = "etiqueta" + (c ? (c.pasada ? " pasada" : " revision") : "");
+    e.textContent = c ? (c.pasada ? "Revisión pasada" : "Revisión pronto") : (b.proxima ? "Próx. " + fechaES(b.proxima) : "Sin fecha");
+    der.appendChild(e);
+    el.onclick = () => abrirBarco(b.id);
+    cont.appendChild(el);
+  });
+  $("vacio-barcos").style.display = datos.barcos.length ? "none" : "block";
+}
+$("buscar-barco").oninput = pintarBarcos;
+const CAMPOS_BARCO = ["nombre", "modelo", "matricula", "motor", "dueno", "tel", "horas", "ultima", "proxima", "proxima-horas", "notas"];
+const clave = (c) => c === "proxima-horas" ? "proximaHoras" : c;
+function rellenarBarco() {
+  const b = barcoActual;
+  CAMPOS_BARCO.forEach((c) => { $("b-" + c).value = b[clave(c)] ?? ""; });
+  $("titulo-barco").textContent = b.nuevo ? "Barco nuevo" : (b.nombre || "Barco");
+  ["borrar-barco", "barco-factura", "barco-presupuesto"].forEach((id) => { $(id).style.display = b.nuevo ? "none" : ""; });
+  $("barco-whatsapp").style.display = !b.nuevo && b.tel ? "" : "none";
+  const nombres = [...new Set([...datos.docs.map((x) => x.cliente.nombre), ...datos.barcos.map((x) => x.dueno)].filter(Boolean))];
+  $("clientes-barco").innerHTML = nombres.map((n) => `<option value="${n.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}">`).join("");
+  // documentos hechos a este barco
+  const h = $("historial-barco");
+  h.innerHTML = "";
+  const docs = b.nuevo ? [] : datos.docs.filter((d) => d.barco === b.id).sort((x, y) => y.fecha.localeCompare(x.fecha));
+  if (docs.length) {
+    h.innerHTML = "<h3>Trabajos hechos</h3>";
+    docs.forEach((d) => {
+      const f = document.createElement("div");
+      f.className = "h-doc";
+      f.innerHTML = "<span></span><b></b>";
+      f.children[0].textContent = fechaES(d.fecha) + " · " + d.numero + (d.lineas[0] && d.lineas[0].concepto ? " · " + d.lineas[0].concepto : "");
+      f.children[1].textContent = euros(calcular(d).total);
+      f.onclick = () => abrir(d.id);
+      h.appendChild(f);
+    });
+  }
+}
+function abrirBarco(id) {
+  barcoActual = JSON.parse(JSON.stringify(datos.barcos.find((b) => b.id === id)));
+  rellenarBarco();
+  mostrar("barco");
+}
+function leerBarco() {
+  CAMPOS_BARCO.forEach((c) => { barcoActual[clave(c)] = $("b-" + c).value.trim(); });
+}
+function guardarBarco() {
+  leerBarco();
+  const b = barcoActual;
+  if (!b.nombre && !b.dueno) { aviso("Pon al menos el nombre del barco o del dueño"); return false; }
+  delete b.nuevo;
+  const i = datos.barcos.findIndex((x) => x.id === b.id);
+  if (i >= 0) datos.barcos[i] = JSON.parse(JSON.stringify(b));
+  else datos.barcos.push(JSON.parse(JSON.stringify(b)));
+  persistir();
+  rellenarBarco();
+  pintarContador();
+  return true;
+}
+$("nuevo-barco").onclick = () => {
+  barcoActual = { id: "b" + Date.now().toString(36), nuevo: true };
+  rellenarBarco();
+  mostrar("barco");
+};
+$("b-notas").oninput = () => crecer($("b-notas"));
+$("b-dueno").addEventListener("change", () => {
+  const n = $("b-dueno").value.trim();
+  const previo = [...datos.docs].reverse().find((x) => x.cliente.nombre === n);
+  if (previo && !$("b-tel").value) $("b-tel").value = previo.cliente.tel || "";
+});
+document.querySelectorAll(".atajos-fecha button").forEach((bt) => bt.onclick = () => {
+  const base = $("b-ultima").value || hoy();
+  const f = new Date(base + "T12:00:00");
+  f.setMonth(f.getMonth() + Number(bt.dataset.meses));
+  $("b-proxima").value = f.toISOString().slice(0, 10);
+});
+$("guardar-barco").onclick = () => { if (guardarBarco()) aviso("Ficha guardada"); };
+$("borrar-barco").onclick = () => {
+  if (!confirm("¿Borrar la ficha de " + (barcoActual.nombre || "este barco") + "? Las facturas hechas no se borran.")) return;
+  datos.barcos = datos.barcos.filter((x) => x.id !== barcoActual.id);
+  persistir();
+  pintarBarcos();
+  mostrar("barcos");
+  aviso("Ficha borrada");
+};
+function documentoDesdeBarco(tipo) {
+  if (!guardarBarco()) return;
+  const b = barcoActual;
+  nuevo(tipo);
+  const previo = [...datos.docs].reverse().find((x) => x.cliente.nombre === b.dueno);
+  actual.barco = b.id;
+  actual.cliente = {
+    nombre: b.dueno || "",
+    embarcacion: nombreBarco(b),
+    direccion: previo ? previo.cliente.direccion || "" : "",
+    nif: previo ? previo.cliente.nif || "" : "",
+    tel: b.tel || (previo ? previo.cliente.tel || "" : ""),
+  };
+  if (b.horas) actual.notas = "Horas de motor: " + b.horas + ".";
+  rellenarEditor();
+}
+$("barco-factura").onclick = () => documentoDesdeBarco("factura");
+$("barco-presupuesto").onclick = () => documentoDesdeBarco("presupuesto");
+$("barco-whatsapp").onclick = () => {
+  if (!guardarBarco()) return;
+  const b = barcoActual;
+  let tel = (b.tel || "").replace(/[^0-9+]/g, "").replace(/^\+/, "").replace(/^00/, "");
+  if (tel.length === 9) tel = "34" + tel;
+  const empresa = datos.empresa.nombre || "Náutica Salvamar";
+  const cuando = b.proxima ? " (" + (diasHasta(b.proxima) < 0 ? "tocaba el " : "toca el ") + fechaES(b.proxima) + ")" : "";
+  const txt = "Hola" + (b.dueno ? " " + b.dueno.split(" ")[0] : "") + ", soy de " + empresa + ". Te escribo porque a " + (b.nombre ? "tu barco " + b.nombre : "tu barco") + " le toca la revisión" + cuando + ". ¿Te viene bien que quedemos un día para hacerla?";
+  window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(txt), "_blank");
+};
+
 // ---------- arranque ----------
 pintarLista();
+pintarContador();
 if (!datos.empresa.nombre) { rellenarAjustes(); mostrar("ajustes"); aviso("Primero, los datos de la empresa"); }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");

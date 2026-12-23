@@ -1,6 +1,6 @@
 // Guarda la app en el móvil para que funcione sin cobertura.
-const CACHE = "salvamar-v2";
-const ARCHIVOS = ["./", "index.html", "estilos.css?v=2", "app.js?v=2", "manifest.json", "img/logo.png", "img/icono192.png", "img/icono512.png",
+const CACHE = "salvamar-v3";
+const ARCHIVOS = ["./", "index.html", "estilos.css?v=3", "app.js?v=3", "manifest.json", "img/logo.png", "img/icono192.png", "img/icono512.png",
   "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js"];
 
 self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting() && caches.open(CACHE).then((c) => c.addAll(ARCHIVOS))));

@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="img/icono192.png">
 <link rel="apple-touch-icon" href="img/icono192.png">
-<link rel="stylesheet" href="estilos.css?v=2">
+<link rel="stylesheet" href="estilos.css?v=3">
 </head>
 <body>
 
@@ -126,8 +126,64 @@
   </section>
 </main>
 
+<!-- BARCOS -->
+<main id="vista-barcos" class="vista oculta">
+  <div id="avisos-revision"></div>
+  <input id="buscar-barco" class="buscar" type="search" placeholder="Buscar barco, matrícula o dueño…">
+  <div id="lista-barcos"></div>
+  <p id="vacio-barcos" class="vacio">Aún no hay barcos. Dale a <b>+ Barco</b> para crear la primera ficha.</p>
+  <div class="botones-nuevo">
+    <button class="boton-flotante" id="nuevo-barco">+ Barco</button>
+  </div>
+</main>
+
+<!-- FICHA DE UN BARCO -->
+<main id="vista-barco" class="vista oculta">
+  <div class="barra">
+    <button class="atras" id="volver3">‹ Barcos</button>
+    <h2 id="titulo-barco">Barco nuevo</h2>
+  </div>
+  <section class="tarjeta">
+    <h3>Embarcación</h3>
+    <label>Nombre del barco<input id="b-nombre" placeholder="Ej.: Brisa"></label>
+    <div class="fila2">
+      <label>Modelo<input id="b-modelo"></label>
+      <label>Matrícula<input id="b-matricula"></label>
+    </div>
+    <label>Motor<input id="b-motor" placeholder="Marca, modelo, potencia"></label>
+  </section>
+  <section class="tarjeta">
+    <h3>Dueño</h3>
+    <label>Nombre<input id="b-dueno" list="clientes-barco" autocomplete="off"></label>
+    <datalist id="clientes-barco"></datalist>
+    <label>Teléfono<input id="b-tel" type="tel"></label>
+  </section>
+  <section class="tarjeta">
+    <h3>Revisión</h3>
+    <div class="fila2">
+      <label>Horas de motor<input id="b-horas" inputmode="decimal"></label>
+      <label>Última revisión<input id="b-ultima" type="date"></label>
+    </div>
+    <div class="fila2">
+      <label>Próxima revisión<input id="b-proxima" type="date"></label>
+      <label>O a las (horas)<input id="b-proxima-horas" inputmode="decimal"></label>
+    </div>
+    <div class="atajos-fecha"><span>Próxima en:</span><button data-meses="6">6 meses</button><button data-meses="12">1 año</button></div>
+    <label>Notas<textarea id="b-notas" rows="3" placeholder="Qué se le hizo, qué hay que vigilar…"></textarea></label>
+  </section>
+  <div class="acciones">
+    <button id="guardar-barco">💾 Guardar ficha</button>
+    <button id="barco-factura">🧾 Hacer factura a este barco</button>
+    <button id="barco-presupuesto">📝 Hacer presupuesto</button>
+    <button id="barco-whatsapp">💬 Avisar al dueño por WhatsApp</button>
+    <button class="peligro" id="borrar-barco">🗑 Borrar ficha</button>
+  </div>
+  <section class="tarjeta" id="historial-barco"></section>
+</main>
+
 <nav class="menu">
   <button id="ir-lista" class="activo">📋 Documentos</button>
+  <button id="ir-barcos">⚓ Barcos<span id="contador-avisos" class="contador"></span></button>
   <button id="ir-ajustes">⚙ Empresa</button>
 </nav>
 
@@ -135,6 +191,6 @@
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
